@@ -1,0 +1,65 @@
+@startuml
+actor "Пользователь" as User
+
+participant "ContextualTranslationSystem" as CTS
+participant "SpeechRecognizer" as STT
+participant "ContextExtractor" as CE
+participant "RegisterClassifier" as RC
+participant "SlangDictionary" as SD
+participant "BaseTranslator" as BT
+participant "TranslationCandidateGenerator" as TCG
+participant "ConfidenceEstimator" as Conf
+participant "SubtitleGenerator" as SG
+
+User -> CTS: загрузитьМедиафайл(mediaInput)
+activate CTS
+
+User -> CTS: запуститьОбработку()
+
+CTS -> STT: recognize(mediaInput)
+activate STT
+STT --> CTS: transcript
+deactivate STT
+
+CTS -> CE: extractContext(transcript)
+activate CE
+
+CE -> RC: detectRegister(transcript.text)
+activate RC
+RC --> CE: registerType
+deactivate RC
+
+CE --> CTS: contextProfile
+deactivate CE
+
+CTS -> BT: translate(transcript.fullText)
+activate BT
+BT --> CTS: baseTranslation
+deactivate BT
+
+CTS -> TCG: generateCandidates(transcript,\ncontextProfile,\nbaseTranslation)
+activate TCG
+
+TCG -> SD: getPossibleTranslations(expressions)
+activate SD
+SD --> TCG: slangAlternatives
+deactivate SD
+
+TCG --> CTS: candidateList
+deactivate TCG
+
+loop для каждого кандидата
+  CTS -> Conf: estimate(candidate, contextProfile)
+  activate Conf
+  Conf --> CTS: confidenceScore
+  deactivate Conf
+end
+
+CTS -> SG: generateSubtitles(candidateList,\nconfidenceScores)
+activate SG
+SG --> CTS: subtitleLines
+deactivate SG
+
+CTS --> User: TranslationResult\n(итоговый перевод,\n3 варианта,\nоценки уверенности,\nсубтитры)
+deactivate CTS
+@enduml

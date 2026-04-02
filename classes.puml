@@ -1,0 +1,161 @@
+@startuml
+skinparam classAttributeIconSize 0
+
+class ContextualTranslationSystem {
+  - speechRecognizer: SpeechRecognizer
+  - contextExtractor: ContextExtractor
+  - registerClassifier: RegisterClassifier
+  - slangDictionary: SlangDictionary
+  - baseTranslator: BaseTranslator
+  - candidateGenerator: TranslationCandidateGenerator
+  - confidenceEstimator: ConfidenceEstimator
+  - subtitleGenerator: SubtitleGenerator
+  + processMedia(input: MediaInput): TranslationResult
+}
+
+class MediaInput {
+  + fileName: String
+  + filePath: String
+  + format: String
+  + duration: float
+}
+
+class Transcript {
+  + fullText: String
+  + language: String
+  + utterances: List<Utterance>
+}
+
+class Utterance {
+  + speakerId: String
+  + startTime: float
+  + endTime: float
+  + text: String
+  + emotionLabel: String
+}
+
+class SpeechRecognizer {
+  + recognize(input: MediaInput): Transcript
+}
+
+class ContextProfile {
+  + lexicalContext: String
+  + dialogContext: String
+  + registerType: String
+  + topic: String
+  + emotionalTone: String
+  + confidence: float
+}
+
+class ContextExtractor {
+  + extractContext(transcript: Transcript): ContextProfile
+}
+
+class RegisterClassifier {
+  + detectRegister(text: String): String
+  + detectStyle(text: String): String
+}
+
+class SlangDictionary {
+  + findExpression(expr: String): String
+  + getPossibleTranslations(expr: String): List<String>
+}
+
+class BaseTranslation {
+  + sourceText: String
+  + translatedText: String
+}
+
+class BaseTranslator {
+  + translate(text: String): BaseTranslation
+}
+
+class TranslationCandidate {
+  + text: String
+  + registerLabel: String
+  + score: float
+}
+
+class TranslationCandidateGenerator {
+  + generateCandidates(
+      transcript: Transcript,
+      context: ContextProfile,
+      baseTranslation: BaseTranslation
+    ): List<TranslationCandidate>
+}
+
+class ConfidenceScore {
+  + value: float
+  + level: String
+  + color: String
+}
+
+class ConfidenceEstimator {
+  + estimate(
+      candidate: TranslationCandidate,
+      context: ContextProfile
+    ): ConfidenceScore
+}
+
+class SubtitleLine {
+  + startTime: float
+  + endTime: float
+  + text: String
+  + color: String
+}
+
+class SubtitleGenerator {
+  + generateSubtitles(
+      candidates: List<TranslationCandidate>,
+      scores: List<ConfidenceScore>
+    ): List<SubtitleLine>
+}
+
+class TranslationResult {
+  + finalTranslation: String
+  + alternatives: List<TranslationCandidate>
+  + subtitles: List<SubtitleLine>
+  + confidenceScores: List<ConfidenceScore>
+}
+
+ContextualTranslationSystem *-- SpeechRecognizer
+ContextualTranslationSystem *-- ContextExtractor
+ContextualTranslationSystem *-- RegisterClassifier
+ContextualTranslationSystem *-- SlangDictionary
+ContextualTranslationSystem *-- BaseTranslator
+ContextualTranslationSystem *-- TranslationCandidateGenerator
+ContextualTranslationSystem *-- ConfidenceEstimator
+ContextualTranslationSystem *-- SubtitleGenerator
+
+SpeechRecognizer --> MediaInput
+SpeechRecognizer --> Transcript
+
+Transcript *-- "1..*" Utterance
+
+ContextExtractor --> Transcript
+ContextExtractor --> ContextProfile
+
+RegisterClassifier --> Transcript
+SlangDictionary --> TranslationCandidateGenerator
+
+BaseTranslator --> BaseTranslation
+BaseTranslator --> Transcript
+
+TranslationCandidateGenerator --> Transcript
+TranslationCandidateGenerator --> ContextProfile
+TranslationCandidateGenerator --> BaseTranslation
+TranslationCandidateGenerator --> "1..*" TranslationCandidate
+
+ConfidenceEstimator --> TranslationCandidate
+ConfidenceEstimator --> ContextProfile
+ConfidenceEstimator --> ConfidenceScore
+
+SubtitleGenerator --> TranslationCandidate
+SubtitleGenerator --> ConfidenceScore
+SubtitleGenerator --> "1..*" SubtitleLine
+
+ContextualTranslationSystem --> TranslationResult
+TranslationResult *-- "1..*" TranslationCandidate
+TranslationResult *-- "1..*" ConfidenceScore
+TranslationResult *-- "1..*" SubtitleLine
+@enduml

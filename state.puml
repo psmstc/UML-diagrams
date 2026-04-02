@@ -1,0 +1,52 @@
+@startuml
+[*] --> Idle
+
+state "Ожидание входных данных" as Idle
+state "Файл загружен" as Uploaded
+state "Подготовка к обработке" as Preparing
+state "Распознавание речи" as RecognizingSpeech
+state "Текст расшифрован" as Transcribed
+state "Извлечение контекстных признаков" as ExtractingContext
+state "Контекст определен" as ContextReady
+state "Базовый перевод выполнен" as BaseTranslated
+state "Генерация вариантов перевода" as GeneratingCandidates
+state "Оценка уверенности" as EstimatingConfidence
+state "Формирование субтитров" as GeneratingSubtitles
+state "Результат готов" as Completed
+state "Ошибка обработки" as Error
+state "Результат сохранен" as Saved
+
+Idle --> Uploaded : загрузить файл
+Uploaded --> Preparing : запустить обработку
+
+Preparing --> RecognizingSpeech : файл валиден
+Preparing --> Error : файл поврежден / формат не поддерживается
+
+RecognizingSpeech --> Transcribed : речь успешно распознана
+RecognizingSpeech --> Error : ошибка STT
+
+Transcribed --> ExtractingContext : передать текст в модуль контекста
+ExtractingContext --> ContextReady : признаки извлечены
+ExtractingContext --> Error : контекст не определен
+
+ContextReady --> BaseTranslated : выполнить базовый перевод
+BaseTranslated --> GeneratingCandidates : передать в модуль генерации
+
+GeneratingCandidates --> EstimatingConfidence : кандидаты сформированы
+GeneratingCandidates --> Error : кандидаты не сформированы
+
+EstimatingConfidence --> GeneratingSubtitles : оценки получены
+EstimatingConfidence --> Error : ошибка расчета уверенности
+
+GeneratingSubtitles --> Completed : субтитры и перевод готовы
+GeneratingSubtitles --> Error : ошибка генерации субтитров
+
+Completed --> Saved : сохранить результат
+Completed --> Uploaded : загрузить новый файл
+
+Saved --> Uploaded : загрузить новый файл
+Saved --> [*]
+
+Error --> Uploaded : повторить с новым файлом
+Error --> [*]
+@enduml
